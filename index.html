@@ -275,54 +275,27 @@
       margin-top: 28px;
     }
 
-    /* =========================================================
-       ส่วนที่ 3 : การ์ดรายเดือน (แก้ไขข้อมูลได้)
-       ========================================================= */
-    .month-card {
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 20px;
-      border: 1px solid rgba(191, 219, 254, 0.75);
-      background: rgba(255, 255, 255, 0.68);
-      transition: all 0.2s ease;
-      cursor: pointer;
-      min-height: 150px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      text-align: left;
+    /* แตะช่องเดือนเพื่อแก้ไข */
+    .c-cell.is-editable { cursor: pointer; transition: background-color 0.15s ease; }
+    .c-cell.is-editable:hover { background: #f5eadb; }
+    .c-cell.c-warm.is-editable:hover { background: #ead8c2; }
+    .c-cell.is-editable:focus-visible { outline: 3px solid #93a5d6; outline-offset: -3px; }
+    .edit-ico {
+      position: absolute; right: 8px; bottom: 6px;
+      font-size: 0.85rem; color: #a0826d;
+      opacity: 0; transition: opacity 0.15s ease;
     }
-    .month-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08); }
-
-    /* Pink Theme: พญ.วรรณรัตน์ */
-    .card-pink { background: rgba(252, 231, 243, 0.75); border-color: rgba(244, 114, 182, 0.65); color: #831843; }
-    .card-pink:hover { background: rgba(252, 231, 243, 0.9); }
-
-    /* Mint Theme: นพ.วงศธร */
-    .card-mint { background: rgba(209, 250, 229, 0.75); border-color: rgba(52, 211, 153, 0.65); color: #064e3b; }
-    .card-mint:hover { background: rgba(209, 250, 229, 0.9); }
-
-    /* Highlight Current Month */
-    .card-current { box-shadow: 0 0 0 2.5px #f59e0b, 0 14px 28px rgba(245, 158, 11, 0.18) !important; }
-
-    .doctor-pill {
-      background: rgba(255, 255, 255, 0.68);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-weight: 700;
-      font-size: 1rem;
+    .c-cell.is-editable:hover .edit-ico,
+    .c-cell.is-editable:focus-visible .edit-ico { opacity: 0.85; }
+    .note-ico { position: absolute; top: 6px; left: 8px; font-size: 0.85rem; color: #b45309; }
+    .c-error {
+      grid-column: 1 / -1;
+      background: var(--paper);
+      padding: 36px 12px;
+      text-align: center;
+      color: #b91c1c;
+      font-family: 'Sarabun', sans-serif;
     }
-    .empty-pill {
-      border: 1.5px dashed #cbd5e1;
-      border-radius: 12px;
-      padding: 10px 14px;
-      color: #64748b;
-      background: rgba(255, 255, 255, 0.45);
-      font-size: 0.9rem;
-    }
-
-    .section-head { max-width: 100%; }
 
     /* =========================================================
        พิมพ์ : พิมพ์เฉพาะตารางคลาสสิกลงกระดาษ A4
@@ -344,7 +317,7 @@
       .c-month { font-size: 20pt; }
       .c-doc { font-size: 17pt; }
       .c-cell.is-current, .c-cell.is-viewing { box-shadow: none !important; }
-      .now-tag { display: none !important; }
+      .now-tag, .edit-ico, .note-ico { display: none !important; }
       .classic-foot { font-size: 16pt; }
     }
   </style>
@@ -394,24 +367,6 @@
       <div class="classic-grid" id="classicGrid"></div>
       <div class="classic-foot print-only">***หมายเหตุ เวร Consult ผู้ป่วย HD ทั้งในและนอกเวลาราชการ</div>
     </section>
-
-    <!-- ส่วนที่ 3 : การ์ดรายเดือน (แก้ไขข้อมูล) -->
-    <section class="no-print">
-      <div class="section-head d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 px-1">
-        <h2 class="h5 fw-bold text-primary-emphasis mb-0">
-          <i class="bi bi-grid-3x3-gap-fill me-1"></i> จัดการตารางเวร ปี <span id="cardsYear"></span>
-        </h2>
-        <div class="small text-secondary">
-          <i class="bi bi-hand-index-thumb"></i> แตะการ์ดเพื่อแก้ไขแพทย์เวรหรือหมายเหตุ
-        </div>
-      </div>
-      <div id="calendarGrid" class="row g-3">
-        <div class="col-12 text-center py-5 text-secondary">
-          <div class="spinner-border text-primary mb-2" role="status"></div>
-          <div>กำลังโหลดข้อมูลตารางเวร...</div>
-        </div>
-      </div>
-    </section>
   </div>
 
   <script>
@@ -427,7 +382,7 @@
 
     let allRows = [];
     let loadState = "loading";          // loading | ready | error
-    let selectedYear = TODAY.year;      // ปีของตารางคลาสสิกและการ์ด
+    let selectedYear = TODAY.year;      // ปีของตารางคลาสสิก
     let view = { ...TODAY };            // เดือนที่แสดงในส่วนบน
 
     /* ---------- ตัวช่วย ---------- */
@@ -544,7 +499,7 @@
         // ตารางด้านล่างเปลี่ยนปีตามเดือนที่กำลังดู
         selectedYear = y;
         buildYearSelect();
-        renderCalendar();
+        renderClassic();
       } else {
         renderClassic();
       }
@@ -561,17 +516,29 @@
       sel.innerHTML = list.map((y) => `<option value="${y}" ${y === selectedYear ? "selected" : ""}>${y}</option>`).join("");
       sel.onchange = (e) => {
         selectedYear = Number(e.target.value);
-        renderCalendar();
+        renderClassic();
       };
     }
 
-    /* ---------- ส่วนที่ 2 : ตารางคลาสสิก ---------- */
+    /* ---------- ส่วนที่ 2 : ตารางคลาสสิก (แตะช่องเดือนเพื่อแก้ไข) ---------- */
     function renderClassic() {
       const grid = document.getElementById("classicGrid");
+
+      if (loadState === "error") {
+        grid.innerHTML = `
+          <div class="c-error">
+            <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+            <div class="mt-2">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบ URL ของ Apps Script</div>
+          </div>`;
+        return;
+      }
+
+      const editable = loadState === "ready";
       grid.innerHTML = THAI_MONTHS.map((mName, idx) => {
         const mNum = idx + 1;
         const row = findRow(selectedYear, mNum);
         const doctor = row && row.doctor ? String(row.doctor).trim() : "";
+        const note = row && row.note ? String(row.note).trim() : "";
         const theme = doctorTheme(doctor);
         const isCurrent = selectedYear === TODAY.year && mNum === TODAY.month;
         const isViewing = selectedYear === view.year && mNum === view.month;
@@ -585,77 +552,31 @@
           "c-cell",
           theme === "pink" ? "c-warm" : "",
           isCurrent ? "is-current" : "",
-          isViewing ? "is-viewing" : ""
+          isViewing ? "is-viewing" : "",
+          editable ? "is-editable" : ""
         ].join(" ");
 
+        const editAttrs = editable
+          ? `role="button" tabindex="0" aria-label="แก้ไขเวรเดือน${mName} ${selectedYear}"
+             onclick="openDetail(${mNum}, '${mName}')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDetail(${mNum}, '${mName}')}"`
+          : "";
+
         return `
-          <div class="${classes}">
+          <div class="${classes}" ${editAttrs}>
+            ${note ? `<i class="bi bi-file-text-fill note-ico" title="มีหมายเหตุ"></i>` : ""}
             ${isCurrent ? `<span class="now-tag">เดือนนี้</span>` : ""}
             <div class="c-month">${mName}</div>
             ${docHtml}
+            ${editable ? `<i class="bi bi-pencil-square edit-ico"></i>` : ""}
           </div>`;
       }).join("");
-    }
-
-    /* ---------- ส่วนที่ 3 : การ์ดรายเดือน ---------- */
-    function renderCards() {
-      document.getElementById("cardsYear").textContent = selectedYear;
-      const grid = document.getElementById("calendarGrid");
-
-      if (loadState === "error") {
-        grid.innerHTML = `
-          <div class="col-12 text-center py-5 text-danger">
-            <i class="bi bi-exclamation-triangle-fill fs-2"></i>
-            <div class="mt-2">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบ URL ของ Apps Script</div>
-          </div>`;
-        return;
-      }
-      if (loadState === "loading") return; // แสดงตัวโหลดเดิมไว้
-
-      grid.innerHTML = THAI_MONTHS.map((mName, idx) => {
-        const mNum = idx + 1;
-        const row = findRow(selectedYear, mNum);
-        const doctor = row && row.doctor ? String(row.doctor).trim() : "";
-        const note = row && row.note ? String(row.note).trim() : "";
-        const isCurrent = mNum === TODAY.month && selectedYear === TODAY.year;
-        const theme = doctorTheme(doctor);
-        const colorClass = theme === "pink" ? "card-pink" : theme === "mint" ? "card-mint" : "";
-
-        return `
-          <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
-            <div class="month-card p-4 ${colorClass} ${isCurrent ? "card-current" : ""}"
-                 role="button" tabindex="0"
-                 onclick="openDetail(${mNum}, '${mName}')"
-                 onkeydown="if(event.key==='Enter'){openDetail(${mNum}, '${mName}')}">
-              <div class="d-flex justify-content-between align-items-start gap-2">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="bi bi-calendar3 fs-5 opacity-75"></i>
-                  <h3 class="h5 fw-bold mb-0">${mName}</h3>
-                </div>
-                ${note ? `<span class="badge rounded-pill text-bg-warning bg-opacity-75 text-dark"><i class="bi bi-file-text"></i> หมายเหตุ</span>` : ""}
-              </div>
-
-              <div class="mt-3">
-                ${doctor
-                  ? `<div class="doctor-pill d-flex align-items-center gap-2"><i class="bi bi-person-badge"></i><span class="text-truncate">${escapeHtml(doctor)}</span></div>`
-                  : `<div class="empty-pill d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i><span>ยังไม่มีข้อมูลเวร</span></div>`
-                }
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderCalendar() {
-      renderClassic();
-      renderCards();
     }
 
     function renderAll() {
       buildYearSelect();
       renderSpotlight();
-      renderCalendar();
+      renderClassic();
     }
 
     /* ---------- โหลดข้อมูล ---------- */
