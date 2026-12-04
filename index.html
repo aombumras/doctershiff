@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ปฏิทินตารางเวร Consult อายุรแพทย์โรคไต</title>
+  <title>ตารางเวร Consult อายุรแพทย์โรคไต | หน่วยไตเทียม สถาบันบำราศนราดูร</title>
 
-  <!-- Google Fonts: Sarabun -->
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Google Fonts: Sarabun (ตัวหลัก) + Charm (ตัวเขียนสำหรับตารางคลาสสิก) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Bootstrap 5 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <!-- Bootstrap Icons -->
@@ -15,32 +17,267 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
+    :root {
+      /* โทนตารางคลาสสิก */
+      --paper: #fffdf8;
+      --cell-light: #faf3e8;
+      --cell-warm: #f2e4d3;
+      --line: #c8b4a0;
+      --ink: #3b2a1e;
+      --ink-soft: #8a6a55;
+      --doc-warm: #b0603f;   /* พญ.วรรณรัตน์ */
+      --doc-taupe: #7d6b5d;  /* นพ.วงศธร */
+      --gold: #fbbf24;
+    }
+
     body {
       font-family: 'Sarabun', sans-serif;
       min-height: 100vh;
       background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #fffbeb 100%);
       color: #1e293b;
-      padding: 20px 12px;
+      padding: 20px 12px 40px;
     }
 
-    /* Header Glass */
-    .glass-header {
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(191, 219, 254, 0.8);
+    /* =========================================================
+       ส่วนที่ 1 : แพทย์เวรประจำเดือน (เลื่อนดูก่อนหน้า / ถัดไป)
+       ========================================================= */
+    .spotlight {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas: "body body" "prev next";
+      align-items: center;
+      gap: 16px 10px;
+      padding: 22px 16px;
+      background: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 55%, #312e81 100%);
+      border: 1px solid rgba(251, 191, 36, 0.55);
       border-radius: 24px;
-      box-shadow: 0 12px 30px rgba(30, 58, 138, 0.08);
-    }
-
-    .banner-duty {
-      background: linear-gradient(90deg, #1e3a8a 0%, #1d4ed8 60%, #312e81 100%);
-      border: 1px solid rgba(251, 191, 36, 0.5);
-      border-radius: 16px;
       color: #fff;
+      box-shadow: 0 16px 36px rgba(30, 58, 138, 0.22);
+      overflow: hidden;
+    }
+    .spotlight::before {
+      content: "";
+      position: absolute;
+      width: 320px; height: 320px;
+      right: -120px; top: -160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(252, 211, 77, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+    .spot-body { grid-area: body; text-align: center; position: relative; z-index: 1; }
+    #prevBtn { grid-area: prev; }
+    #nextBtn { grid-area: next; }
+
+    .nav-btn {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      height: 50px;
+      border-radius: 14px;
+      border: 1px solid rgba(252, 211, 77, 0.55);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fcd34d;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+    .nav-btn i { font-size: 1.25rem; }
+    .nav-btn span { color: #fde68a; font-size: 0.95rem; }
+    #nextBtn span { order: -1; }
+    .nav-btn:hover, .nav-btn:focus-visible {
+      background: rgba(252, 211, 77, 0.2);
+      transform: translateY(-1px);
+      outline: none;
     }
 
-    /* Month Cards (Semi-transparent Glassmorphism) */
+    .spot-kicker { color: #bfdbfe; font-size: 0.95rem; font-weight: 500; }
+    .spot-kicker i { color: #fcd34d; }
+    .spot-month {
+      font-size: clamp(1.35rem, 4.4vw, 2rem);
+      font-weight: 800;
+      color: #fcd34d;
+      margin-top: 2px;
+    }
+    .state-badge {
+      display: inline-block;
+      vertical-align: middle;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-left: 6px;
+      position: relative; top: -3px;
+    }
+    .state-now  { background: #fbbf24; color: #1e3a8a; }
+    .state-past { background: rgba(255, 255, 255, 0.18); color: #e2e8f0; }
+    .state-next { background: rgba(110, 231, 183, 0.25); color: #d1fae5; }
+
+    .spot-doctor {
+      font-size: clamp(1.8rem, 7vw, 3rem);
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 6px 0 14px;
+      display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+    }
+    .spot-doctor .name { border-bottom: 3px solid var(--gold); padding-bottom: 2px; }
+    .spot-doctor.is-empty { font-size: clamp(1.15rem, 4vw, 1.5rem); font-weight: 600; color: #cbd5e1; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-pink  { background: #f9a8d4; box-shadow: 0 0 0 4px rgba(249, 168, 212, 0.3); }
+    .dot-mint  { background: #6ee7b7; box-shadow: 0 0 0 4px rgba(110, 231, 183, 0.3); }
+    .dot-other { background: #fde68a; box-shadow: 0 0 0 4px rgba(253, 230, 138, 0.3); }
+
+    .spot-notes {
+      display: inline-flex; flex-direction: column; gap: 6px;
+      text-align: left;
+      max-width: 680px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.98rem;
+    }
+    .note-line { display: flex; gap: 8px; align-items: flex-start; }
+    .note-line i { color: #fcd34d; margin-top: 2px; }
+    .note-line b { color: #fde68a; margin-right: 4px; }
+
+    .btn-today {
+      margin-top: 12px;
+      border: 1px solid rgba(252, 211, 77, 0.7);
+      background: transparent;
+      color: #fde68a;
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .btn-today:hover { background: rgba(252, 211, 77, 0.18); }
+
+    .fade-swap { animation: fadeSwap 0.35s ease; }
+    @keyframes fadeSwap {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    @media (min-width: 576px) {
+      .spotlight {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas: "prev body next";
+        padding: 26px 22px;
+      }
+      .nav-btn {
+        width: 66px; height: 66px;
+        border-radius: 50%;
+        flex-direction: column; gap: 0;
+      }
+      #nextBtn span { order: 0; }
+      .nav-btn span { font-size: 0.7rem; }
+    }
+    @media (min-width: 992px) {
+      .nav-btn { width: 80px; height: 80px; }
+      .nav-btn i { font-size: 1.6rem; }
+    }
+
+    /* =========================================================
+       ส่วนที่ 2 : ตารางคลาสสิก (แบบเดียวกับไฟล์แนบ)
+       ========================================================= */
+    .classic-sheet {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--paper);
+      border: 1px solid #eadccb;
+      border-radius: 20px;
+      padding: clamp(20px, 4vw, 44px) clamp(10px, 4vw, 56px);
+      box-shadow: 0 12px 30px rgba(74, 53, 39, 0.08);
+    }
+    .classic-title {
+      font-family: 'Charm', 'Sarabun', cursive;
+      font-weight: 700;
+      color: #4a3527;
+      font-size: clamp(1.3rem, 4.6vw, 2.4rem);
+      line-height: 1.5;
+      margin-bottom: 0;
+    }
+    .classic-sub {
+      font-family: 'Charm', 'Sarabun', cursive;
+      color: var(--ink-soft);
+      font-size: clamp(1rem, 3vw, 1.35rem);
+    }
+    .year-select {
+      font-family: inherit;
+      font-weight: inherit;
+      font-size: inherit;
+      color: inherit;
+      background-color: transparent;
+      border: none;
+      border-bottom: 2px dashed var(--line);
+      padding: 0 1.1em 0 0.1em;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23a0826d' d='M7.25 11.4 2.6 6.1C2 5.5 2.5 4.5 3.3 4.5h9.4c.8 0 1.3 1 .7 1.6l-4.6 5.3a1 1 0 0 1-1.5 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.1em center;
+      background-size: 0.55em;
+    }
+    .year-select:focus { outline: 2px solid #e9c891; outline-offset: 2px; border-radius: 4px; }
+    .year-select option { font-family: 'Sarabun', sans-serif; font-size: 1rem; }
+
+    .classic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5px;
+      background: var(--line);
+      border: 1.5px solid var(--line);
+      margin-top: clamp(16px, 3vw, 30px);
+    }
+    .c-cell {
+      position: relative;
+      background: var(--cell-light);
+      min-height: clamp(96px, 16vw, 150px);
+      padding: clamp(10px, 2vw, 20px) 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: clamp(4px, 1.4vw, 14px);
+      text-align: center;
+      font-family: 'Charm', 'Sarabun', cursive;
+    }
+    .c-cell.c-warm { background: var(--cell-warm); }
+    .c-month {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: clamp(1.05rem, 3.6vw, 1.75rem);
+      line-height: 1.4;
+    }
+    .c-doc {
+      font-weight: 400;
+      color: var(--doc-taupe);
+      font-size: clamp(0.92rem, 3vw, 1.45rem);
+      line-height: 1.4;
+    }
+    .c-warm .c-doc { color: var(--doc-warm); }
+    .c-doc.is-empty { color: #c9b8a6; }
+    .nw { white-space: nowrap; }
+    .classic-head { text-align: center; }
+    .c-cell.is-current { padding-top: 24px; }
+    .c-cell.is-current { box-shadow: inset 0 0 0 3px #d4a24c; }
+    .c-cell.is-viewing:not(.is-current) { box-shadow: inset 0 0 0 2px #93a5d6; }
+    .now-tag {
+      position: absolute; top: 6px; right: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.7rem; font-weight: 700;
+      color: #a16207;
+      background: #fef3c7;
+      border-radius: 999px;
+      padding: 1px 8px;
+    }
+    .classic-foot {
+      font-family: 'Charm', 'Sarabun', cursive;
+      color: #6b4f3c;
+      font-size: 1.25rem;
+      margin-top: 28px;
+    }
+
+    /* =========================================================
+       ส่วนที่ 3 : การ์ดรายเดือน (แก้ไขข้อมูลได้)
+       ========================================================= */
     .month-card {
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -55,36 +292,18 @@
       justify-content: space-between;
       text-align: left;
     }
-
-    .month-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
-    }
+    .month-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08); }
 
     /* Pink Theme: พญ.วรรณรัตน์ */
-    .card-pink {
-      background: rgba(252, 231, 243, 0.75);
-      border-color: rgba(244, 114, 182, 0.65);
-      color: #831843;
-    }
-    .card-pink:hover {
-      background: rgba(252, 231, 243, 0.9);
-    }
+    .card-pink { background: rgba(252, 231, 243, 0.75); border-color: rgba(244, 114, 182, 0.65); color: #831843; }
+    .card-pink:hover { background: rgba(252, 231, 243, 0.9); }
 
     /* Mint Theme: นพ.วงศธร */
-    .card-mint {
-      background: rgba(209, 250, 229, 0.75);
-      border-color: rgba(52, 211, 153, 0.65);
-      color: #064e3b;
-    }
-    .card-mint:hover {
-      background: rgba(209, 250, 229, 0.9);
-    }
+    .card-mint { background: rgba(209, 250, 229, 0.75); border-color: rgba(52, 211, 153, 0.65); color: #064e3b; }
+    .card-mint:hover { background: rgba(209, 250, 229, 0.9); }
 
     /* Highlight Current Month */
-    .card-current {
-      box-shadow: 0 0 0 2.5px #f59e0b, 0 14px 28px rgba(245, 158, 11, 0.18) !important;
-    }
+    .card-current { box-shadow: 0 0 0 2.5px #f59e0b, 0 14px 28px rgba(245, 158, 11, 0.18) !important; }
 
     .doctor-pill {
       background: rgba(255, 255, 255, 0.68);
@@ -94,7 +313,6 @@
       font-weight: 700;
       font-size: 1rem;
     }
-
     .empty-pill {
       border: 1.5px dashed #cbd5e1;
       border-radius: 12px;
@@ -103,47 +321,97 @@
       background: rgba(255, 255, 255, 0.45);
       font-size: 0.9rem;
     }
+
+    .section-head { max-width: 100%; }
+
+    /* =========================================================
+       พิมพ์ : พิมพ์เฉพาะตารางคลาสสิกลงกระดาษ A4
+       ========================================================= */
+    .print-only { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 14mm; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff !important; padding: 0; min-height: 0; }
+      .classic-sheet { break-inside: avoid; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .container-xl { max-width: none; padding: 0; }
+      .classic-sheet { box-shadow: none; border: none; border-radius: 0; padding: 8mm 6mm 0; max-width: none; }
+      .classic-title { font-size: 26pt; }
+      .classic-sub { font-size: 16pt; }
+      .year-select { border: none; background-image: none; padding: 0; }
+      .c-cell { min-height: 38mm; }
+      .c-month { font-size: 20pt; }
+      .c-doc { font-size: 17pt; }
+      .c-cell.is-current, .c-cell.is-viewing { box-shadow: none !important; }
+      .now-tag { display: none !important; }
+      .classic-foot { font-size: 16pt; }
+    }
   </style>
 </head>
 <body>
   <div class="container-xl">
-    <!-- Header -->
-    <div class="glass-header p-4 mb-4">
-      <div class="row align-items-center g-3">
-        <div class="col-lg-7 d-flex align-items-center gap-3 flex-wrap">
-          <div class="rounded-4 d-flex align-items-center justify-content-center shadow"
-               style="width:54px;height:54px;background:linear-gradient(135deg,#1d4ed8,#1e3a8a);color:#fcd34d;">
-            <i class="bi bi-heart-pulse-fill fs-4"></i>
+
+    <!-- ส่วนที่ 1 : แพทย์เวร Consult ประจำเดือน -->
+    <section class="spotlight no-print mb-4" aria-label="แพทย์เวรประจำเดือน">
+      <button type="button" class="nav-btn" id="prevBtn" aria-label="ดูเดือนก่อนหน้า">
+        <i class="bi bi-chevron-left"></i><span>เดือนก่อน</span>
+      </button>
+
+      <div class="spot-body">
+        <div class="spot-kicker"><i class="bi bi-heart-pulse-fill"></i> แพทย์เวร Consult อายุรแพทย์โรคไต ประจำเดือน</div>
+        <div id="spotDynamic" aria-live="polite"></div>
+
+        <div class="spot-notes">
+          <div class="note-line">
+            <i class="bi bi-info-circle-fill"></i>
+            <span><b>หมายเหตุ</b>เวร Consult ผู้ป่วย HD ทั้งในและนอกเวลาราชการ</span>
           </div>
-          <div class="d-flex align-items-center gap-2 flex-wrap">
-            <h1 class="h4 fw-bold text-primary-emphasis mb-0" id="pageTitle">
-              ปฏิทินตารางเวร Consult อายุรแพทย์โรคไต
-            </h1>
-            <select id="yearSelect" class="form-select form-select-sm w-auto fw-bold border-primary-subtle bg-light text-primary-emphasis rounded-3"></select>
-          </div>
+          <div class="note-line" id="monthNote" hidden></div>
         </div>
 
-        <div class="col-lg-5">
-          <div class="banner-duty p-3 d-flex align-items-center gap-3 shadow-sm">
-            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                 style="width:42px;height:42px;background:rgba(251,191,36,0.2);color:#fcd34d;">
-              <i class="bi bi-person-check-fill fs-5"></i>
-            </div>
-            <div class="small lh-base" id="currentDutyBanner">
-              กำลังโหลดข้อมูลแพทย์เวรประจำเดือน...
-            </div>
-          </div>
+        <div>
+          <button type="button" class="btn-today" id="todayBtn" hidden>
+            <i class="bi bi-arrow-counterclockwise"></i> กลับเดือนปัจจุบัน
+          </button>
         </div>
       </div>
-    </div>
 
-    <!-- 12-Month Calendar Grid -->
-    <div id="calendarGrid" class="row g-3">
-      <div class="col-12 text-center py-5 text-secondary">
-        <div class="spinner-border text-primary mb-2" role="status"></div>
-        <div>กำลังโหลดข้อมูลตารางเวร...</div>
+      <button type="button" class="nav-btn" id="nextBtn" aria-label="ดูเดือนถัดไป">
+        <i class="bi bi-chevron-right"></i><span>เดือนถัดไป</span>
+      </button>
+    </section>
+
+    <!-- ส่วนที่ 2 : ตารางคลาสสิก -->
+    <section class="classic-sheet mb-4" aria-label="ตารางเวรทั้งปี">
+      <div class="classic-head">
+        <h1 class="classic-title">
+          ตารางเวร Consult อายุรแพทย์โรคไต ปี
+          <select id="yearSelect" class="year-select" aria-label="เลือกปี"></select>
+        </h1>
+        <div class="classic-sub">หน่วยไตเทียม สถาบันบำราศนราดูร</div>
       </div>
-    </div>
+      <div class="classic-grid" id="classicGrid"></div>
+      <div class="classic-foot print-only">***หมายเหตุ เวร Consult ผู้ป่วย HD ทั้งในและนอกเวลาราชการ</div>
+    </section>
+
+    <!-- ส่วนที่ 3 : การ์ดรายเดือน (แก้ไขข้อมูล) -->
+    <section class="no-print">
+      <div class="section-head d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 px-1">
+        <h2 class="h5 fw-bold text-primary-emphasis mb-0">
+          <i class="bi bi-grid-3x3-gap-fill me-1"></i> จัดการตารางเวร ปี <span id="cardsYear"></span>
+        </h2>
+        <div class="small text-secondary">
+          <i class="bi bi-hand-index-thumb"></i> แตะการ์ดเพื่อแก้ไขแพทย์เวรหรือหมายเหตุ
+        </div>
+      </div>
+      <div id="calendarGrid" class="row g-3">
+        <div class="col-12 text-center py-5 text-secondary">
+          <div class="spinner-border text-primary mb-2" role="status"></div>
+          <div>กำลังโหลดข้อมูลตารางเวร...</div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -154,139 +422,222 @@
       "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
     ];
 
+    const NOW = new Date();
+    const TODAY = { year: NOW.getFullYear() + 543, month: NOW.getMonth() + 1 };
+
     let allRows = [];
-    let selectedYear = new Date().getFullYear() + 543;
+    let loadState = "loading";          // loading | ready | error
+    let selectedYear = TODAY.year;      // ปีของตารางคลาสสิกและการ์ด
+    let view = { ...TODAY };            // เดือนที่แสดงในส่วนบน
+
+    /* ---------- ตัวช่วย ---------- */
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+      ));
+    }
+
+    function toBE(y) { return y < 2400 ? y + 543 : y; }
 
     function parseMonthYear(str) {
-      if (!str) return null;
-      const trimmed = String(str).trim();
+      if (str === null || str === undefined || str === "") return null;
+      const t = String(str).trim();
 
-      // รูปแบบ YYYY-MM-DD หรือ YYYY-MM
-      const parts = trimmed.split("-");
-      if (parts.length >= 2) {
-        let y = parseInt(parts[0], 10);
-        const m = parseInt(parts[1], 10);
-        if (!isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) {
-          if (y < 2400) y += 543;
-          return { year: y, month: m };
-        }
+      // วันที่จาก Google Sheets (ISO มีเวลา) → อ่านตามเวลาเครื่อง ป้องกันเดือนเลื่อนจากเขตเวลา
+      if (/^\d{4}-\d{2}-\d{2}T/.test(t)) {
+        const d = new Date(t);
+        if (!isNaN(d)) return { year: toBE(d.getFullYear()), month: d.getMonth() + 1 };
       }
 
-      // รูปแบบภาษาไทย เช่น "ตุลาคม 2570"
-      const mIdx = THAI_MONTHS.findIndex((m) => trimmed.includes(m));
+      // YYYY-MM-DD หรือ YYYY-MM
+      let m = t.match(/^(\d{4})-(\d{1,2})/);
+      if (m && +m[2] >= 1 && +m[2] <= 12) return { year: toBE(+m[1]), month: +m[2] };
+
+      // DD/MM/YYYY หรือ MM/YYYY
+      m = t.match(/^(?:\d{1,2}[\/.])?(\d{1,2})[\/.](\d{4})$/);
+      if (m && +m[1] >= 1 && +m[1] <= 12) return { year: toBE(+m[2]), month: +m[1] };
+
+      // ภาษาไทย เช่น "ตุลาคม 2570"
+      const mIdx = THAI_MONTHS.findIndex((n) => t.includes(n));
       if (mIdx !== -1) {
-        const yMatch = trimmed.match(/(\d{4})/);
-        if (yMatch) {
-          let y = parseInt(yMatch[1], 10);
-          if (y < 2400) y += 543;
-          return { year: y, month: mIdx + 1 };
-        }
+        const y4 = t.match(/(\d{4})/);
+        if (y4) return { year: toBE(+y4[1]), month: mIdx + 1 };
+        const y2 = t.match(/(\d{2})\s*$/);
+        if (y2) return { year: 2500 + +y2[1], month: mIdx + 1 };
       }
       return null;
     }
 
-    async function loadData() {
-      try {
-        const res = await fetch(API_URL);
-        const json = await res.json();
-        if (json.status !== "success") throw new Error(json.message);
-        allRows = json.data || [];
-        initYearsAndRender();
-      } catch (err) {
-        document.getElementById("calendarGrid").innerHTML = `
+    function findRow(year, month) {
+      return allRows.find((r) => r._p && r._p.year === year && r._p.month === month);
+    }
+
+    // แยกคำนำหน้ากับชื่อ ให้ตัดบรรทัดได้เฉพาะหลังคำนำหน้า ไม่ตัดกลางชื่อ
+    function doctorNameHtml(name) {
+      const n = String(name || "").trim();
+      const m = n.match(/^(นพ\.|พญ\.|ศ\.|รศ\.|ผศ\.|อ\.|Dr\.)\s*(.+)$/);
+      if (!m) return `<span class="nw">${escapeHtml(n)}</span>`;
+      return `<span class="nw">${escapeHtml(m[1])}</span><wbr><span class="nw">${escapeHtml(m[2])}</span>`;
+    }
+
+    function doctorTheme(name) {
+      const n = String(name || "");
+      if (n.includes("วรรณรัตน์")) return "pink";
+      if (n.includes("วงศธร")) return "mint";
+      return n.trim() ? "other" : "empty";
+    }
+
+    /* ---------- ส่วนที่ 1 : แพทย์เวรประจำเดือน ---------- */
+    function renderSpotlight() {
+      const box = document.getElementById("spotDynamic");
+      const row = findRow(view.year, view.month);
+      const doctor = row && row.doctor ? String(row.doctor).trim() : "";
+      const note = row && row.note ? String(row.note).trim() : "";
+      const viewKey = view.year * 12 + view.month;
+      const nowKey = TODAY.year * 12 + TODAY.month;
+
+      let badge = `<span class="state-badge state-now">เดือนปัจจุบัน</span>`;
+      if (viewKey < nowKey) badge = `<span class="state-badge state-past">ย้อนหลัง</span>`;
+      if (viewKey > nowKey) badge = `<span class="state-badge state-next">ล่วงหน้า</span>`;
+
+      let doctorHtml;
+      if (loadState === "loading") {
+        doctorHtml = `<div class="spot-doctor is-empty"><span class="spinner-border spinner-border-sm"></span> กำลังโหลดข้อมูล...</div>`;
+      } else if (loadState === "error") {
+        doctorHtml = `<div class="spot-doctor is-empty"><i class="bi bi-exclamation-triangle-fill text-warning"></i> โหลดข้อมูลไม่สำเร็จ</div>`;
+      } else if (doctor) {
+        doctorHtml = `<div class="spot-doctor"><span class="dot dot-${doctorTheme(doctor)}"></span><span class="name">${doctorNameHtml(doctor)}</span></div>`;
+      } else {
+        doctorHtml = `<div class="spot-doctor is-empty">ยังไม่มีข้อมูลแพทย์เวร</div>`;
+      }
+
+      box.innerHTML = `
+        <div class="spot-month">${THAI_MONTHS[view.month - 1]} ${view.year} ${badge}</div>
+        ${doctorHtml}
+      `;
+      box.classList.remove("fade-swap");
+      void box.offsetWidth;
+      box.classList.add("fade-swap");
+
+      const noteEl = document.getElementById("monthNote");
+      if (note) {
+        noteEl.innerHTML = `<i class="bi bi-file-text-fill"></i><span><b>หมายเหตุประจำเดือน</b>${escapeHtml(note).replace(/\n/g, "<br>")}</span>`;
+        noteEl.hidden = false;
+      } else {
+        noteEl.hidden = true;
+      }
+
+      document.getElementById("todayBtn").hidden = viewKey === nowKey;
+    }
+
+    function shiftMonth(delta) {
+      let m = view.month + delta;
+      let y = view.year;
+      while (m > 12) { m -= 12; y++; }
+      while (m < 1) { m += 12; y--; }
+      setView(y, m);
+    }
+
+    function setView(y, m) {
+      view = { year: y, month: m };
+      if (y !== selectedYear) {
+        // ตารางด้านล่างเปลี่ยนปีตามเดือนที่กำลังดู
+        selectedYear = y;
+        buildYearSelect();
+        renderCalendar();
+      } else {
+        renderClassic();
+      }
+      renderSpotlight();
+    }
+
+    /* ---------- ปี ---------- */
+    function buildYearSelect() {
+      const years = new Set([TODAY.year, selectedYear]);
+      allRows.forEach((r) => { if (r._p) years.add(r._p.year); });
+      const list = Array.from(years).sort((a, b) => a - b);
+
+      const sel = document.getElementById("yearSelect");
+      sel.innerHTML = list.map((y) => `<option value="${y}" ${y === selectedYear ? "selected" : ""}>${y}</option>`).join("");
+      sel.onchange = (e) => {
+        selectedYear = Number(e.target.value);
+        renderCalendar();
+      };
+    }
+
+    /* ---------- ส่วนที่ 2 : ตารางคลาสสิก ---------- */
+    function renderClassic() {
+      const grid = document.getElementById("classicGrid");
+      grid.innerHTML = THAI_MONTHS.map((mName, idx) => {
+        const mNum = idx + 1;
+        const row = findRow(selectedYear, mNum);
+        const doctor = row && row.doctor ? String(row.doctor).trim() : "";
+        const theme = doctorTheme(doctor);
+        const isCurrent = selectedYear === TODAY.year && mNum === TODAY.month;
+        const isViewing = selectedYear === view.year && mNum === view.month;
+
+        let docHtml;
+        if (loadState === "loading") docHtml = `<div class="c-doc is-empty">…</div>`;
+        else if (doctor) docHtml = `<div class="c-doc">${doctorNameHtml(doctor)}</div>`;
+        else docHtml = `<div class="c-doc is-empty">—</div>`;
+
+        const classes = [
+          "c-cell",
+          theme === "pink" ? "c-warm" : "",
+          isCurrent ? "is-current" : "",
+          isViewing ? "is-viewing" : ""
+        ].join(" ");
+
+        return `
+          <div class="${classes}">
+            ${isCurrent ? `<span class="now-tag">เดือนนี้</span>` : ""}
+            <div class="c-month">${mName}</div>
+            ${docHtml}
+          </div>`;
+      }).join("");
+    }
+
+    /* ---------- ส่วนที่ 3 : การ์ดรายเดือน ---------- */
+    function renderCards() {
+      document.getElementById("cardsYear").textContent = selectedYear;
+      const grid = document.getElementById("calendarGrid");
+
+      if (loadState === "error") {
+        grid.innerHTML = `
           <div class="col-12 text-center py-5 text-danger">
             <i class="bi bi-exclamation-triangle-fill fs-2"></i>
             <div class="mt-2">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบ URL ของ Apps Script</div>
           </div>`;
+        return;
       }
-    }
+      if (loadState === "loading") return; // แสดงตัวโหลดเดิมไว้
 
-    function initYearsAndRender() {
-      const now = new Date();
-      const currentYearBE = now.getFullYear() + 543;
-      const yearsSet = new Set([currentYearBE]);
-
-      allRows.forEach((r) => {
-        const parsed = parseMonthYear(r.monthYear);
-        if (parsed && parsed.year) yearsSet.add(parsed.year);
-      });
-
-      const years = Array.from(yearsSet).sort((a, b) => a - b);
-      if (!years.includes(selectedYear)) {
-        selectedYear = years[years.length - 1];
-      }
-
-      const selectEl = document.getElementById("yearSelect");
-      selectEl.innerHTML = years.map(y => `<option value="${y}" ${y === selectedYear ? "selected" : ""}>ปี ${y}</option>`).join("");
-      selectEl.onchange = (e) => {
-        selectedYear = Number(e.target.value);
-        renderCalendar();
-      };
-
-      renderBanner();
-      renderCalendar();
-    }
-
-    function renderBanner() {
-      const now = new Date();
-      const curM = now.getMonth() + 1;
-      const curY = now.getFullYear() + 543;
-      const curMonthName = THAI_MONTHS[curM - 1];
-
-      const match =
-        allRows.find((r) => {
-          const p = parseMonthYear(r.monthYear);
-          return p && p.year === curY && p.month === curM;
-        }) ||
-        allRows.find((r) => {
-          const p = parseMonthYear(r.monthYear);
-          return p && p.month === curM;
-        });
-
-      const docName = match && match.doctor ? match.doctor : "ยังไม่มีข้อมูลแพทย์เวร";
-      document.getElementById("currentDutyBanner").innerHTML = `
-        แพทย์เวร Consult ประจำเดือน <strong class="text-warning">${curMonthName}</strong>
-        แพทย์ <strong class="text-white text-decoration-underline">${docName}</strong>
-      `;
-    }
-
-    function renderCalendar() {
-      document.getElementById("pageTitle").textContent = `ปฏิทินตารางเวร Consult อายุรแพทย์โรคไต ปี ${selectedYear}`;
-      const now = new Date();
-      const curM = now.getMonth() + 1;
-      const curY = now.getFullYear() + 543;
-
-      const grid = document.getElementById("calendarGrid");
       grid.innerHTML = THAI_MONTHS.map((mName, idx) => {
         const mNum = idx + 1;
-        const row = allRows.find((r) => {
-          const p = parseMonthYear(r.monthYear);
-          return p && p.year === selectedYear && p.month === mNum;
-        });
-
-        const doctor = row ? row.doctor : "";
-        const note = row ? row.note : "";
-        const isCurrent = mNum === curM && selectedYear === curY;
-
-        let colorClass = "";
-        if (doctor.includes("วรรณรัตน์")) colorClass = "card-pink";
-        else if (doctor.includes("วงศธร")) colorClass = "card-mint";
+        const row = findRow(selectedYear, mNum);
+        const doctor = row && row.doctor ? String(row.doctor).trim() : "";
+        const note = row && row.note ? String(row.note).trim() : "";
+        const isCurrent = mNum === TODAY.month && selectedYear === TODAY.year;
+        const theme = doctorTheme(doctor);
+        const colorClass = theme === "pink" ? "card-pink" : theme === "mint" ? "card-mint" : "";
 
         return `
           <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
             <div class="month-card p-4 ${colorClass} ${isCurrent ? "card-current" : ""}"
-                 onclick="openDetail(${mNum}, '${mName}')">
+                 role="button" tabindex="0"
+                 onclick="openDetail(${mNum}, '${mName}')"
+                 onkeydown="if(event.key==='Enter'){openDetail(${mNum}, '${mName}')}">
               <div class="d-flex justify-content-between align-items-start gap-2">
                 <div class="d-flex align-items-center gap-2">
                   <i class="bi bi-calendar3 fs-5 opacity-75"></i>
-                  <h2 class="h5 fw-bold mb-0">${mName} <span class="opacity-75">${selectedYear}</span></h2>
+                  <h3 class="h5 fw-bold mb-0">${mName}</h3>
                 </div>
                 ${note ? `<span class="badge rounded-pill text-bg-warning bg-opacity-75 text-dark"><i class="bi bi-file-text"></i> หมายเหตุ</span>` : ""}
               </div>
 
               <div class="mt-3">
                 ${doctor
-                  ? `<div class="doctor-pill d-flex align-items-center gap-2"><i class="bi bi-person-badge"></i><span class="text-truncate">${doctor}</span></div>`
+                  ? `<div class="doctor-pill d-flex align-items-center gap-2"><i class="bi bi-person-badge"></i><span class="text-truncate">${escapeHtml(doctor)}</span></div>`
                   : `<div class="empty-pill d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i><span>ยังไม่มีข้อมูลเวร</span></div>`
                 }
               </div>
@@ -296,30 +647,53 @@
       }).join("");
     }
 
+    function renderCalendar() {
+      renderClassic();
+      renderCards();
+    }
+
+    function renderAll() {
+      buildYearSelect();
+      renderSpotlight();
+      renderCalendar();
+    }
+
+    /* ---------- โหลดข้อมูล ---------- */
+    async function loadData() {
+      try {
+        const res = await fetch(API_URL);
+        const json = await res.json();
+        if (json.status !== "success") throw new Error(json.message);
+        allRows = (json.data || []).map((r) => ({ ...r, _p: parseMonthYear(r.monthYear) }));
+        loadState = "ready";
+      } catch (err) {
+        if (loadState !== "ready") loadState = "error";
+        console.error(err);
+      }
+      renderAll();
+    }
+
+    /* ---------- แก้ไขข้อมูล ---------- */
     function getDoctorOptionsHtml(currentDoc) {
       const set = new Set(["พญ.วรรณรัตน์", "นพ.วงศธร"]);
       allRows.forEach((r) => {
-        if (r.doctor && r.doctor !== "-") set.add(r.doctor.trim());
+        if (r.doctor && String(r.doctor).trim() !== "-") set.add(String(r.doctor).trim());
       });
       return Array.from(set)
         .sort((a, b) => a.localeCompare(b, "th"))
-        .map(d => `<option value="${d}" ${d === currentDoc ? "selected" : ""}>${d}</option>`)
+        .map((d) => `<option value="${escapeHtml(d)}" ${d === currentDoc ? "selected" : ""}>${escapeHtml(d)}</option>`)
         .join("");
     }
 
     async function openDetail(mNum, mName) {
-      const row = allRows.find((r) => {
-        const p = parseMonthYear(r.monthYear);
-        return p && p.year === selectedYear && p.month === mNum;
-      });
-
-      const currentDoc = row ? row.doctor : "";
-      const currentNote = row ? row.note : "";
+      const row = findRow(selectedYear, mNum);
+      const currentDoc = row && row.doctor ? String(row.doctor).trim() : "";
+      const currentNote = row && row.note ? String(row.note) : "";
       const rowIndex = row ? row.rowIndex : 0;
       const monthYearText = `${mName} ${selectedYear}`;
 
       const result = await Swal.fire({
-        title: `${monthYearText}`,
+        title: monthYearText,
         html: `
           <div class="text-start">
             <label class="form-label fw-bold small text-secondary">แพทย์เวรประจำเดือน</label>
@@ -329,16 +703,16 @@
             </select>
 
             <label class="form-label fw-bold small text-secondary">หมายเหตุ (คอลัมน์ C)</label>
-            <textarea id="swalNote" class="form-control" rows="3" placeholder="ระบุหมายเหตุเพิ่มเติม...">${currentNote}</textarea>
+            <textarea id="swalNote" class="form-control" rows="3" placeholder="ระบุหมายเหตุเพิ่มเติม...">${escapeHtml(currentNote)}</textarea>
           </div>
         `,
         showCancelButton: true,
         showDenyButton: Boolean(row),
         confirmButtonText: '<i class="bi bi-check-lg"></i> บันทึกข้อมูล',
         denyButtonText: '<i class="bi bi-trash"></i> ลบเดือนนี้',
-        cancelButtonText: 'ปิด',
-        confirmButtonColor: '#1d4ed8',
-        denyButtonColor: '#dc2626',
+        cancelButtonText: "ปิด",
+        confirmButtonColor: "#1d4ed8",
+        denyButtonColor: "#dc2626",
         preConfirm: () => ({
           doctor: document.getElementById("swalDoctor").value,
           note: document.getElementById("swalNote").value
@@ -347,7 +721,7 @@
 
       if (result.isConfirmed) {
         const { doctor, note } = result.value;
-        // หากแก้ไขชื่อแพทย์ ต้องใส่รหัส 3522
+        // หากแก้ไขชื่อแพทย์ ต้องใส่รหัสผ่าน
         if (doctor !== currentDoc) {
           const passRes = await askPassword("ยืนยันรหัสผ่านเพื่อแก้ไขรายชื่อแพทย์");
           if (!passRes) return;
@@ -400,6 +774,12 @@
       }
     }
 
+    /* ---------- เริ่มต้น ---------- */
+    document.getElementById("prevBtn").onclick = () => shiftMonth(-1);
+    document.getElementById("nextBtn").onclick = () => shiftMonth(1);
+    document.getElementById("todayBtn").onclick = () => setView(TODAY.year, TODAY.month);
+
+    renderAll();   // แสดงโครงหน้าทันทีระหว่างรอข้อมูล
     loadData();
   </script>
 </body>
